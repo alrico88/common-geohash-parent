@@ -1,154 +1,129 @@
-# Common geohash parent finder v0.1.0
+# common-geohash-parent
 
-Class with multiple methods to help you find the common parent geohash from points, geohashes, bounding boxes, polygons or other GeoJSON shapes.
+Find common parent geohashes from points, geohashes, bounding boxes, or GeoJSON shapes.
+
+Powered by [`geohashcover`](https://github.com/alrico88/geohashcover) and [`ngeohash`](https://github.com/sunng87/node-geohash).
 
 ## Installation
 
-Using npm:
-
-`npm i common-geohash-parent`
-
-Using yarn:
-
-`yarn add common-geohash-parent`
-
-## Example usage
-
-In node:
-
-```javascript
-const ParentFinder = require('common-geohash-parent');
-
-const bbox = [-3.944092, 40.241799, -3.261566, 40.779502];
-const precision = 5;
-const finder = new ParentFinder(precision);
-finder.fromBBox(bbox)
-  .then((parents) => {
-    // parents is ['ezjp','ezjr','ezjx','ezjn','ezjq','ezjw','ezjj','ezjm','ezjt','ezjh','ezjk','ezjs']
-    ...
-  });
+```bash
+npm i common-geohash-parent
 ```
 
-## Classes
+Supports both ESM and CommonJS with TypeScript declarations. Requires Node.js `>=22`.
 
-<dl>
-<dt><a href="#ParentFinder">ParentFinder</a></dt>
-<dd></dd>
-</dl>
+## Usage
 
-## Typedefs
+### ESM
 
-<dl>
-<dt><a href="#ParentGeohashList">ParentGeohashList</a> : <code>Array.&lt;string&gt;</code></dt>
-<dd></dd>
-<dt><a href="#OptimizationOptions">OptimizationOptions</a></dt>
-<dd></dd>
-</dl>
+```ts
+import { ParentFinder, type BBox } from 'common-geohash-parent';
 
-<a name="ParentFinder"></a>
+const bbox: BBox = [-3.944092, 40.241799, -3.261566, 40.779502];
+const finder = new ParentFinder(4);
+const parents = finder.fromBBox(bbox);
+```
 
-## ParentFinder
+Default import is also supported:
 
-**Kind**: global class
+```ts
+import ParentFinder from 'common-geohash-parent';
+```
 
-- [ParentFinder](#ParentFinder)
-  - [new ParentFinder()](#new_ParentFinder_new)
-  - _instance_
-    - [.fromPoints(points)](#ParentFinder+fromPoints) ⇒ [<code>ParentGeohashList</code>](#ParentGeohashList)
-    - [.fromGeohashes(hashes)](#ParentFinder+fromGeohashes) ⇒ [<code>ParentGeohashList</code>](#ParentGeohashList)
-    - [.fromBBox(bbox)](#ParentFinder+fromBBox) ⇒ [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList)
-    - [.fromPolygon(inputPolygon)](#ParentFinder+fromPolygon) ⇒ [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList)
-  - _static_
-    - [.ParentFinder](#ParentFinder.ParentFinder)
-      - [new ParentFinder(parentPrecision, [optimization])](#new_ParentFinder.ParentFinder_new)
+### CommonJS
 
-<a name="new_ParentFinder_new"></a>
+```js
+const { ParentFinder } = require('common-geohash-parent');
 
-### new ParentFinder()
+const finder = new ParentFinder(5, { enabled: true, maxParents: 2 });
+const parents = finder.fromPoints([
+  [-3.701313989865374, 40.42444132659549],
+  [-3.6962489531032854, 40.42460467545006],
+]);
+// ['ezjmg']
+```
 
-ParentFinder class
+### Examples
 
-<a name="ParentFinder+fromPoints"></a>
+**From geohashes with automatic precision optimization:**
 
-### parentFinder.fromPoints(points) ⇒ [<code>ParentGeohashList</code>](#ParentGeohashList)
+```ts
+import { ParentFinder } from 'common-geohash-parent';
 
-Finds common parents from array of points
+const finder = new ParentFinder(5, { enabled: true, maxParents: 1 });
+const parents = finder.fromGeohashes(['ezjmg1', 'ezjmf9']);
+// ['ezjm']
+```
 
-**Kind**: instance method of [<code>ParentFinder</code>](#ParentFinder)  
-**Returns**: [<code>ParentGeohashList</code>](#ParentGeohashList) - Array of geohashes
+**From any GeoJSON shape:**
 
-| Param  | Type                                            | Description |
-| ------ | ----------------------------------------------- | ----------- |
-| points | <code>Array.&lt;Array.&lt;number&gt;&gt;</code> | [lon, lat]  |
+```ts
+import { ParentFinder } from 'common-geohash-parent';
 
-<a name="ParentFinder+fromGeohashes"></a>
+const finder = new ParentFinder(5, { enabled: true, maxParents: 2 });
+const parents = finder.fromPolygon({
+  type: 'Polygon',
+  coordinates: [
+    [
+      [-3.729, 40.458],
+      [-3.774, 40.418],
+      [-3.664, 40.458],
+      [-3.693, 40.477],
+      [-3.729, 40.458],
+    ],
+  ],
+});
+```
 
-### parentFinder.fromGeohashes(hashes) ⇒ [<code>ParentGeohashList</code>](#ParentGeohashList)
+## API
 
-Finds common parents from array of geohashes
+### Types
 
-**Kind**: instance method of [<code>ParentFinder</code>](#ParentFinder)  
-**Returns**: [<code>ParentGeohashList</code>](#ParentGeohashList) - List of parent geohashes
+- `ParentGeohashList`: `string[]`
+- `Point`: `[lon: number, lat: number]`
+- `BBox`: `[minLon: number, minLat: number, maxLon: number, maxLat: number]`
+- `OptimizationOptions`:
+  ```ts
+  type OptimizationOptions =
+    | { enabled: true; maxParents: number }
+    | { enabled: false; maxParents?: number };
+  ```
 
-| Param  | Type                              | Description       |
-| ------ | --------------------------------- | ----------------- |
-| hashes | <code>Array.&lt;string&gt;</code> | List of geohashes |
+### `new ParentFinder(parentPrecision, optimization?)`
 
-<a name="ParentFinder+fromBBox"></a>
+| Param             | Type                  | Description                                                                                                                 |
+| ----------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `parentPrecision` | `number`              | Initial parent geohash precision (`1`–`12`).                                                                                |
+| `optimization`    | `OptimizationOptions` | Optional. When `enabled` is `true`, precision is reduced (down to `1`) until the number of parents is at most `maxParents`. |
 
-### parentFinder.fromBBox(bbox) ⇒ [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList)
+### Methods
 
-Finds common parents from bounding box
+All methods are synchronous and return `ParentGeohashList` (`string[]`).
 
-**Kind**: instance method of [<code>ParentFinder</code>](#ParentFinder)  
-**Returns**: [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList) - Promise of list of parent geohashes
+| Method                      | Param          | Type                | Description                                                                                    |
+| --------------------------- | -------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `fromPoints(points)`        | `points`       | `readonly Point[]`  | Finds common parent geohashes for an array of `[lon, lat]` coordinates.                        |
+| `fromGeohashes(hashes)`     | `hashes`       | `readonly string[]` | Finds common parent geohashes by truncating and deduplicating geohash strings.                 |
+| `fromBBox(bbox)`            | `bbox`         | `BBox`              | Finds common parent geohashes covering `[minLon, minLat, maxLon, maxLat]`.                     |
+| `fromPolygon(inputPolygon)` | `inputPolygon` | `GeoJSON`           | Finds common parent geohashes covering any GeoJSON (`FeatureCollection`, `Feature`, Geometry). |
 
-| Param | Type                              | Description                      |
-| ----- | --------------------------------- | -------------------------------- |
-| bbox  | <code>Array.&lt;number&gt;</code> | [number, number, number, number] |
+## Migrating from v0.x
 
-<a name="ParentFinder+fromPolygon"></a>
+- `fromBBox` and `fromPolygon` are now **synchronous** (returning `string[]` instead of `Promise<string[]>`) thanks to migrating from `shape2geohash` to [`geohashcover`](https://github.com/alrico88/geohashcover).
+- Ships dual **ESM + CJS** builds with full TypeScript types. Requires Node.js `>=22`.
 
-### parentFinder.fromPolygon(inputPolygon) ⇒ [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList)
+## Development
 
-Finds common parents from polygon feature
+Use Bun `1.5.0` (pinned in `package.json`).
 
-**Kind**: instance method of [<code>ParentFinder</code>](#ParentFinder)  
-**Returns**: [<code>Promise.&lt;ParentGeohashList&gt;</code>](#ParentGeohashList) - Promise of list of parent geohashes
+```bash
+bun install --frozen-lockfile
+bun run check
+bun run coverage
+bun run build
+bun run check:pkg
+```
 
-| Param        | Type                | Description   |
-| ------------ | ------------------- | ------------- |
-| inputPolygon | <code>object</code> | GeoJSON shape |
+## License
 
-<a name="ParentFinder.ParentFinder"></a>
-
-### ParentFinder.ParentFinder
-
-**Kind**: static class of [<code>ParentFinder</code>](#ParentFinder)  
-<a name="new_ParentFinder.ParentFinder_new"></a>
-
-#### new ParentFinder(parentPrecision, [optimization])
-
-Creates an instance of ParentFinder.
-
-| Param           | Type                                                     | Description                              |
-| --------------- | -------------------------------------------------------- | ---------------------------------------- |
-| parentPrecision | <code>number</code>                                      | Initial parent precision                 |
-| [optimization]  | [<code>OptimizationOptions</code>](#OptimizationOptions) | If desired, specify optimization options |
-
-<a name="ParentGeohashList"></a>
-
-## ParentGeohashList : <code>Array.&lt;string&gt;</code>
-
-**Kind**: global typedef  
-<a name="OptimizationOptions"></a>
-
-## OptimizationOptions
-
-**Kind**: global typedef  
-**Properties**
-
-| Name       | Type                 |
-| ---------- | -------------------- |
-| enabled    | <code>boolean</code> |
-| maxParents | <code>number</code>  |
+[MIT](./LICENSE) © Alberto Rico
